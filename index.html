@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Selecciona a tu novio 💙</title>
+  <style>
+    :root {
+      --bg:#f3f6fb; --card:#fff; --accent:#0b84ff; --danger:#ff4d4f;
+    }
+    body {
+      font-family:Inter,system-ui,Segoe UI,Roboto,Arial;
+      margin:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      min-height:100vh;
+      background:linear-gradient(180deg,var(--bg),#e8f0ff);
+    }
+    .wrap {
+      width:900px;
+      max-width:95%;
+      background:var(--card);
+      padding:20px;
+      border-radius:12px;
+      box-shadow:0 8px 30px rgba(12,40,80,0.12);
+      position:relative;
+    }
+    h1 {
+      font-size:20px;
+      margin:0 0 10px;
+    }
+    p {
+      margin:0 0 18px;
+      color:#334155;
+    }
+    .grid {
+      display:grid;
+      gap:1px;
+    }
+    .tile {
+      aspect-ratio:1 / 1;
+      border-radius:3px;
+      cursor:pointer;
+      transition:transform .08s ease,box-shadow .08s,outline .08s;
+      background-size:600% 600%;
+      background-repeat:no-repeat;
+    }
+    .tile:hover { transform:translateY(-3px); }
+    .tile.selected { outline:3px solid rgba(11,132,255,0.35); }
+    .tile.config-selected { outline:3px solid var(--danger); }
+    button {
+      background:var(--accent);
+      color:#fff;
+      padding:10px 14px;
+      border:0;
+      border-radius:8px;
+      cursor:pointer;
+      font-weight:600;
+    }
+    .msg {
+      margin-top:12px;
+      font-weight:700;
+    }
+    .hidden { display:none!important; }
+    #finalScreen {
+      position:fixed;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:#000;
+    }
+    #finalScreen img {
+      width:100vw;
+      height:100vh;
+      object-fit:contain;
+    }
+    #configBanner {
+      position:absolute;
+      top:5px;
+      left:50%;
+      transform:translateX(-50%);
+      color:var(--danger);
+      font-weight:800;
+      font-size:20px;
+      display:none;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="captchaContainer">
+    <div id="configBanner">MODO CONFIGURACIÓN</div>
+    <h1>Selecciona a tu novio 💙</h1>
+    <p id="captionText">Haz clic en los cuadros donde aparezca Samuel.</p>
+    <div class="img-box">
+      <div id="grid" class="grid"></div>
+    </div>
+    <div class="msg" id="status"></div>
+    <button id="verifyBtn">Verificar</button>
+  </div>
+
+  <div id="finalScreen" class="hidden">
+    <img src="samuel1.PNG" alt="Samuel final" onerror="this.src='samuel%201.PNG'">
+  </div>
+
+  <script>
+    const GRID_ROWS = 6, GRID_COLS = 6;
+    const STAGES = [
+      {src:'samuel3.PNG', correctZones:[{r:2,c:2},{r:2,c:3},{r:3,c:2},{r:3,c:3}]},
+      {src:'samuel6.PNG', correctZones:[{r:2,c:2},{r:2,c:3},{r:3,c:2},{r:3,c:3}]}
+    ];
+
+    let stage = 0;
+    let selected = new Set();
+    let configMode = false;
+
+    function makeGrid(imgSrc){
+      const grid=document.getElementById('grid');
+      grid.innerHTML='';
+      grid.style.gridTemplateColumns=`repeat(${GRID_COLS},1fr)`;
+      grid.style.gridTemplateRows=`repeat(${GRID_ROWS},1fr)`;
+      for(let r=0;r<GRID_ROWS;r++){
+        for(let c=0;c<GRID_COLS;c++){
+          const tile=document.createElement('div');
+          tile.className='tile';
+          tile.style.backgroundImage=`url(${imgSrc})`;
+          tile.style.backgroundPosition=`${(c/(GRID_COLS-1))*100}% ${(r/(GRID_ROWS-1))*100}%`;
+          tile.dataset.rc=`${r}-${c}`;
+          tile.addEventListener('click',()=>toggleTile(tile));
+          grid.appendChild(tile);
+        }
+      }
+    }
+
+    function toggleTile(tile){
+      const key=tile.dataset.rc;
+      if(selected.has(key)){
+        selected.delete(key);
+        tile.classList.remove('selected','config-selected');
+      }else{
+        selected.add(key);
+        tile.classList.add(configMode ? 'config-selected':'selected');
+      }
+    }
+
+    function approxMatch(){
+      const {correctZones}=STAGES[stage];
+      const tolerance=1;
+      const matches=[...selected].filter(rc=>{
+        const [r,c]=rc.split('-').map(Number);
+        return correctZones.some(z=>Math.abs(z.r-r)<=tolerance && Math.abs(z.c-c)<=tolerance);
+      });
+      return matches.length>=correctZones.length;
+    }
+
+    document.getElementById('verifyBtn').addEventListener('click',()=>{
+      const status=document.getElementById('status');
+      if(approxMatch()){
+        stage++;
+        if(stage<STAGES.length){
+          status.textContent='¡Bien! Ahora el siguiente captcha...';
+          selected.clear();
+          makeGrid(STAGES[stage].src);
+        }else{
+          document.getElementById('captchaContainer').classList.add('hidden');
+          document.getElementById('finalScreen').classList.remove('hidden');
+        }
+      }else{
+        status.textContent='Selección incorrecta 😅 Intenta de nuevo.';
+      }
+    });
+
+    document.addEventListener('keydown',e=>{
+      if(e.key.toLowerCase()==='c'){
+        configMode=!configMode;
+        document.getElementById('configBanner').style.display=configMode?'block':'none';
+      }
+    });
+
+    makeGrid(STAGES[stage].src);
+  </script>
+</body>
+</html>
